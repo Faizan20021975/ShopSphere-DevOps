@@ -127,3 +127,29 @@ Open `http://localhost:5173`. Sign in with the Django superuser to access `/admi
 ## Resume description
 
 Developed a full-stack e-commerce platform using React, Django REST Framework and PostgreSQL. Implemented JWT authentication, role-based authorization, transactional checkout, inventory management, order tracking, REST APIs and an administrative analytics dashboard.
+## Application Screenshots
+
+### Admin Dashboard
+
+![ShopSphere Admin Dashboard](screenshots/admin-dashboard.png)
+
+### Homepage
+
+![ShopSphere Homepage](screenshots/homepage.png)
+
+### User Authentication
+
+![ShopSphere Login](screenshots/login.png)
+
+### Product Catalog
+
+![ShopSphere Product Catalog](screenshots/product-catalog.png)
+
+### Shopping Cart
+
+![ShopSphere Shopping Cart](screenshots/shopping-cart.png)
+
+### Wishlist
+
+![ShopSphere Wishlist](screenshots/wishlist.png)
+
