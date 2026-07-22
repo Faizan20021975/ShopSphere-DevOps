@@ -1,0 +1,3 @@
+from django.urls import path
+from .views import AddressListCreateView, AdminDashboardView, AdminOrderListView, AdminOrderStatusView, CancelOrderView, CartItemView, CartListCreateView, CheckoutView, MyOrderDetailView, MyOrderListView
+urlpatterns = [path("addresses/", AddressListCreateView.as_view()), path("cart/", CartListCreateView.as_view()), path("cart/<int:pk>/", CartItemView.as_view()), path("checkout/", CheckoutView.as_view()), path("orders/", MyOrderListView.as_view()), path("orders/<int:pk>/", MyOrderDetailView.as_view()), path("orders/<int:pk>/cancel/", CancelOrderView.as_view()), path("dashboard/", AdminDashboardView.as_view()), path("admin/orders/", AdminOrderListView.as_view()), path("admin/orders/<int:pk>/status/", AdminOrderStatusView.as_view())]
