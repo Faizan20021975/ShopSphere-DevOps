@@ -26,7 +26,7 @@ ShopSphere is a full-stack e-commerce and order-management application built wit
 ### Backend
 
 ```bash
-cd backend
+cd server
 python -m venv .venv
 ```
 
@@ -71,7 +71,7 @@ DB_PORT=5432
 Open a second terminal:
 
 ```bash
-cd frontend
+cd client
 npm install
 ```
 
@@ -131,25 +131,25 @@ Developed a full-stack e-commerce platform using React, Django REST Framework an
 
 ### Admin Dashboard
 
-![ShopSphere Admin Dashboard](screenshots/admin-dashboard.png)
+![ShopSphere Admin Dashboard](docs/screenshots/admin-dashboard.png)
 
 ### Homepage
 
-![ShopSphere Homepage](screenshots/homepage.png)
+![ShopSphere Homepage](docs/screenshots/homepage.png)
 
 ### User Authentication
 
-![ShopSphere Login](screenshots/login.png)
+![ShopSphere Login](docs/screenshots/login.png)
 
 ### Product Catalog
 
-![ShopSphere Product Catalog](screenshots/product-catalog.png)
+![ShopSphere Product Catalog](docs/screenshots/product-catalog.png)
 
 ### Shopping Cart
 
-![ShopSphere Shopping Cart](screenshots/shopping-cart.png)
+![ShopSphere Shopping Cart](docs/screenshots/shopping-cart.png)
 
 ### Wishlist
 
-![ShopSphere Wishlist](screenshots/wishlist.png)
+![ShopSphere Wishlist](docs/screenshots/wishlist.png)
 
