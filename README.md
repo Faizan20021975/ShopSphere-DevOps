@@ -2,6 +2,10 @@
 
 ShopSphere is a full-stack e-commerce and order-management application built with React, Django REST Framework and PostgreSQL. It includes a responsive storefront, JWT authentication, secure server-side checkout, inventory control, order tracking, reviews, wishlists and a role-protected admin dashboard.
 
+## Live Demo
+
+[View ShopSphere Live](https://shopsphere-store-gamma.vercel.app)
+
 ## Features
 
 - Product catalog with search, category filters and sorting
