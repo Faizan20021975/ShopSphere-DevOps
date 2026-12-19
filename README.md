@@ -1,10 +1,10 @@
-# ShopSphere
+# S&F Apparel
 
-ShopSphere is a full-stack e-commerce and order-management application built with React, Django REST Framework and PostgreSQL. It includes a responsive storefront, JWT authentication, secure server-side checkout, inventory control, order tracking, reviews, wishlists and a role-protected admin dashboard.
+S&F Apparel is a full-stack e-commerce and order-management application built with React, Django REST Framework and PostgreSQL. It includes a responsive storefront, JWT authentication, secure server-side checkout, inventory control, order tracking, reviews, wishlists and a role-protected admin dashboard.
 
 ## Live Demo
 
-[View ShopSphere Live](https://shopsphere-store-gamma.vercel.app)
+[View S&F Apparel Live](https://shopsphere-store-gamma.vercel.app)
 
 ## Features
 
@@ -24,6 +24,28 @@ ShopSphere is a full-stack e-commerce and order-management application built wit
 - Frontend: React, React Router, Axios, Lucide React, custom responsive CSS
 - Backend: Python, Django, Django REST Framework, Simple JWT
 - Database: PostgreSQL in production; SQLite development fallback
+
+## Project map
+
+### Frontend (`client/`)
+
+- `storefront.html` — The storefront's source HTML, including its page title and React mount point. Vite serves it at `/` during development and emits `dist/index.html` for standard static hosting.
+- `src/main.jsx` — Starts React and wraps the app with routing, authentication, and cart state.
+- `src/App.jsx` — Defines the page routes and the shared header and footer.
+- `src/pages/` — Full pages, such as the storefront, product details, cart, checkout, and admin dashboard.
+- `src/components/` — Reusable interface pieces used across pages.
+- `src/context/` — Shared authentication and shopping-cart state.
+- `src/api/client.js` — Configures requests from the frontend to the Django API.
+- `src/styles/app.css` — Application-wide styles and responsive layouts.
+- `vite.config.js` — Vite development-server and React plugin configuration.
+
+### Backend (`server/`)
+
+- `manage.py` — Runs Django commands, including migrations, sample data seeding, and the development server.
+- `config/` — Django project settings and top-level URL routing.
+- `accounts/`, `store/`, `orders/` — Backend features for users, products, and orders.
+- `store/management/commands/seed.py` — Adds 36 sample products across all categories; downloaded Unsplash images are bundled in `client/public/products/`.
+- `requirements.txt` — Python packages needed by the backend.
 
 ## Run locally
 
