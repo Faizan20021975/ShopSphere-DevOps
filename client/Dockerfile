@@ -13,6 +13,9 @@ RUN npm ci
 # Copy React source code
 COPY . .
 
+# Validate frontend code
+RUN npm run lint
+
 # API URL accessible from the customer's browser
 ARG VITE_API_URL=http://localhost:8000/api
 ENV VITE_API_URL=${VITE_API_URL}

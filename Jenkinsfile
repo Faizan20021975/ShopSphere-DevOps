@@ -26,10 +26,25 @@ pipeline {
             }
         }
 
+        stage('Backend Automated Tests') {
+            steps {
+                bat 'docker run --rm -e DB_NAME= shopsphere-backend:dev python manage.py test'
+            }
+        }
+
         stage('Backend System Check') {
             steps {
-                bat 'docker compose run --rm --no-deps backend python manage.py check'
+                bat 'docker run --rm -e DB_NAME= shopsphere-backend:dev python manage.py check'
             }
+        }
+    }
+
+    post {
+        success {
+            echo 'ShopSphere CI pipeline completed successfully!'
+        }
+        failure {
+            echo 'ShopSphere CI pipeline failed. Check the stage logs.'
         }
     }
 }
