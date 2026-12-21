@@ -37,14 +37,21 @@ pipeline {
                 bat 'docker run --rm -e DB_NAME= shopsphere-backend:dev python manage.py check'
             }
         }
+
+        stage('Deploy ShopSphere') {
+            steps {
+                bat 'docker compose up -d --remove-orphans'
+            }
+        }
     }
 
     post {
         success {
-            echo 'ShopSphere CI pipeline completed successfully!'
+            echo 'ShopSphere CI/CD pipeline completed successfully!'
         }
+
         failure {
-            echo 'ShopSphere CI pipeline failed. Check the stage logs.'
+            echo 'ShopSphere pipeline failed. Check the stage logs.'
         }
     }
 }
