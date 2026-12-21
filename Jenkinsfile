@@ -40,7 +40,7 @@ pipeline {
 
         stage('Deploy ShopSphere') {
             steps {
-                bat 'docker compose up -d --remove-orphans'
+                bat 'docker compose -p shopsphere-devops up -d --remove-orphans'
             }
         }
     }
