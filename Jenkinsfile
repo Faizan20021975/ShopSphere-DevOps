@@ -9,7 +9,7 @@ pipeline {
     stages {
         stage('Build Backend Image') {
             steps {
-                bat 'docker build -t shopsphere-backend:main-ci -f server/Dockerfile server'
+                bat 'docker build -t shopsphere-backend:main-ci -f server/Dockerfile .'
             }
         }
 
