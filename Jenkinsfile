@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -7,37 +8,53 @@ pipeline {
     }
 
     stages {
-        stage('Build Backend Image') {
+
+        stage('Validate Environment') {
             steps {
-                bat 'docker build -t shopsphere-backend:dev-ci -f server/Dockerfile server'
+                bat '''
+                    if not exist .env copy .env.example .env
+                    docker --version
+                    docker compose version
+                    docker compose config -q
+                '''
             }
         }
 
-        stage('Backend Tests') {
+        stage('Build Docker Images') {
             steps {
-                bat 'docker run --rm -e DB_NAME= shopsphere-backend:dev-ci python manage.py test'
+                bat 'docker compose -p shopsphere-devops build backend frontend'
             }
         }
 
-        stage('Django System Check') {
+        stage('Backend Automated Tests') {
             steps {
-                bat 'docker run --rm -e DB_NAME= shopsphere-backend:dev-ci python manage.py check'
+                bat 'docker run --rm -e DB_NAME= shopsphere-backend:dev python manage.py test'
             }
         }
 
-        stage('Build Frontend Image') {
+        stage('Backend System Check') {
             steps {
-                bat 'docker build -t shopsphere-frontend:dev-ci -f client/Dockerfile client'
+                bat 'docker run --rm -e DB_NAME= shopsphere-backend:dev python manage.py check'
+            }
+        }
+
+        stage('Deploy ShopSphere') {
+            when {
+                branch 'devops/faizan'
+            }
+            steps {
+                bat 'docker compose -p shopsphere-devops up -d --remove-orphans'
             }
         }
     }
 
     post {
         success {
-            echo 'Integrated Dev CI completed successfully!'
+            echo 'ShopSphere CI/CD pipeline completed successfully!'
         }
+
         failure {
-            echo 'Dev CI failed. Check the stage logs.'
+            echo 'ShopSphere pipeline failed. Check the stage logs.'
         }
     }
 }
