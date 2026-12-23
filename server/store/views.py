@@ -15,6 +15,8 @@ class CategoryListCreateView(generics.ListCreateAPIView):
 class ProductListCreateView(generics.ListCreateAPIView):
     serializer_class = ProductSerializer
     permission_classes = [IsAdminOrReadOnly]
+    pagination_class = None
+
     def get_queryset(self):
         queryset = Product.objects.select_related("category").prefetch_related("reviews")
         if not (self.request.user.is_authenticated and self.request.user.is_staff):
