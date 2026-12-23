@@ -22,7 +22,7 @@ pipeline {
 
         stage('Build Docker Images') {
             steps {
-                bat 'docker compose build backend frontend'
+                bat 'docker compose -p shopsphere-devops build backend frontend'
             }
         }
 
@@ -39,6 +39,9 @@ pipeline {
         }
 
         stage('Deploy ShopSphere') {
+            when {
+                branch 'devops/faizan'
+            }
             steps {
                 bat 'docker compose -p shopsphere-devops up -d --remove-orphans'
             }
