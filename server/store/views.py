@@ -1,4 +1,5 @@
-from django.db.models import Q
+from django.db import IntegrityError
+from django.db.models import Avg, Count, Q
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,7 +17,10 @@ class ProductListCreateView(generics.ListCreateAPIView):
     serializer_class = ProductSerializer
     permission_classes = [IsAdminOrReadOnly]
     def get_queryset(self):
-        queryset = Product.objects.select_related("category").prefetch_related("reviews")
+        queryset = Product.objects.select_related("category").annotate(
+            _average_rating=Avg("reviews__rating"),
+            _review_count=Count("reviews", distinct=True),
+        )
         if not (self.request.user.is_authenticated and self.request.user.is_staff):
             queryset = queryset.filter(is_active=True)
         search = self.request.query_params.get("search")
@@ -27,13 +31,22 @@ class ProductListCreateView(generics.ListCreateAPIView):
         if category:
             queryset = queryset.filter(category__slug=category)
         if ordering in {"price", "-price", "name", "-created_at"}:
-            queryset = queryset.order_by(ordering)
+            queryset = queryset.order_by(ordering, "-id")
+        else:
+            queryset = queryset.order_by("-created_at", "-id")
         return queryset
 
 class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Product.objects.select_related("category").prefetch_related("reviews__user")
     serializer_class = ProductDetailSerializer
     permission_classes = [IsAdminOrReadOnly]
+    def get_queryset(self):
+        queryset = Product.objects.select_related("category").prefetch_related("reviews__user").annotate(
+            _average_rating=Avg("reviews__rating"),
+            _review_count=Count("reviews", distinct=True),
+        )
+        if not (self.request.user.is_authenticated and self.request.user.is_staff):
+            queryset = queryset.filter(is_active=True)
+        return queryset
 
 class ProductReviewView(generics.CreateAPIView):
     serializer_class = ReviewSerializer
@@ -52,9 +65,27 @@ class WishlistView(generics.ListCreateAPIView):
     serializer_class = WishlistSerializer
     pagination_class = None
     def get_queryset(self):
-        return WishlistItem.objects.filter(user=self.request.user).select_related("product", "product__category")
-    def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        return (
+            WishlistItem.objects.filter(user=self.request.user)
+            .select_related("product", "product__category")
+            .annotate(
+                _product_average_rating=Avg("product__reviews__rating"),
+                _product_review_count=Count("product__reviews", distinct=True),
+            )
+        )
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        product = serializer.validated_data["product"]
+        try:
+            item, created = WishlistItem.objects.get_or_create(user=request.user, product=product)
+        except IntegrityError:
+            item = WishlistItem.objects.filter(user=request.user, product=product).first()
+            if item is None:
+                raise
+            created = False
+        output = self.get_serializer(item)
+        return Response(output.data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 class WishlistDeleteView(APIView):
     def delete(self, request, product_id):

@@ -21,15 +21,21 @@ class ReviewSerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source="category.name", read_only=True)
     average_rating = serializers.SerializerMethodField()
-    review_count = serializers.IntegerField(source="reviews.count", read_only=True)
+    review_count = serializers.SerializerMethodField()
     in_stock = serializers.BooleanField(read_only=True)
     class Meta:
         model = Product
         fields = ["id", "category", "category_name", "name", "slug", "description", "price", "stock", "image_url", "is_active", "in_stock", "average_rating", "review_count", "created_at"]
         read_only_fields = ["slug", "created_at"]
     def get_average_rating(self, obj):
+        if hasattr(obj, "_average_rating"):
+            return round(obj._average_rating or 0, 1)
         value = obj.reviews.aggregate(value=Avg("rating"))["value"]
         return round(value or 0, 1)
+    def get_review_count(self, obj):
+        if hasattr(obj, "_review_count"):
+            return obj._review_count
+        return obj.reviews.count()
 
 class ProductDetailSerializer(ProductSerializer):
     reviews = ReviewSerializer(many=True, read_only=True)
@@ -37,9 +43,16 @@ class ProductDetailSerializer(ProductSerializer):
         fields = ProductSerializer.Meta.fields + ["reviews"]
 
 class WishlistSerializer(serializers.ModelSerializer):
-    product = ProductSerializer(read_only=True)
+    product = serializers.SerializerMethodField()
     product_id = serializers.PrimaryKeyRelatedField(source="product", queryset=Product.objects.filter(is_active=True), write_only=True)
     class Meta:
         model = WishlistItem
         fields = ["id", "product", "product_id", "created_at"]
         read_only_fields = ["created_at"]
+    def get_product(self, obj):
+        product = obj.product
+        if hasattr(obj, "_product_average_rating"):
+            product._average_rating = obj._product_average_rating
+        if hasattr(obj, "_product_review_count"):
+            product._review_count = obj._product_review_count
+        return ProductSerializer(product, context=self.context).data

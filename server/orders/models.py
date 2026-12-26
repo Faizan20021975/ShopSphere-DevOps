@@ -23,6 +23,15 @@ class CartItem(models.Model):
 
 class Order(models.Model):
     STATUS_CHOICES = [("placed", "Placed"), ("confirmed", "Confirmed"), ("shipped", "Shipped"), ("out_for_delivery", "Out for delivery"), ("delivered", "Delivered"), ("cancelled", "Cancelled")]
+    CANCELLABLE_STATUSES = {"placed", "confirmed"}
+    ALLOWED_STATUS_TRANSITIONS = {
+        "placed": {"confirmed", "cancelled"},
+        "confirmed": {"shipped", "cancelled"},
+        "shipped": {"out_for_delivery", "delivered"},
+        "out_for_delivery": {"delivered"},
+        "delivered": set(),
+        "cancelled": set(),
+    }
     user = models.ForeignKey(User, related_name="orders", on_delete=models.PROTECT)
     address = models.ForeignKey(Address, related_name="orders", on_delete=models.PROTECT)
     total_amount = models.DecimalField(max_digits=12, decimal_places=2)

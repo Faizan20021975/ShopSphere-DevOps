@@ -2,11 +2,21 @@ from decimal import Decimal
 from django.db import models, transaction
 from django.db.models import Sum
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from store.models import Product
 from .models import Address, CartItem, Order, OrderItem
 from .serializers import AddressSerializer, CartItemSerializer, CheckoutSerializer, OrderSerializer
+
+
+def restore_order_stock(order):
+    items = list(order.items.order_by("product_id"))
+    product_ids = sorted({item.product_id for item in items})
+    if product_ids:
+        list(Product.objects.select_for_update().filter(id__in=product_ids).order_by("id"))
+    for item in items:
+        Product.objects.filter(pk=item.product_id).update(stock=models.F("stock") + item.quantity)
 
 class IsAdmin(permissions.BasePermission):
     def has_permission(self, request, view):
@@ -27,19 +37,21 @@ class CartListCreateView(generics.ListCreateAPIView):
     pagination_class = None
     def get_queryset(self):
         return CartItem.objects.filter(user=self.request.user).select_related("product", "product__category")
+    @transaction.atomic
     def perform_create(self, serializer):
-        product = serializer.validated_data["product"]
+        product = Product.objects.select_for_update().get(pk=serializer.validated_data["product"].pk)
         quantity = serializer.validated_data.get("quantity", 1)
-        existing = CartItem.objects.filter(user=self.request.user, product=product).first()
+        existing = CartItem.objects.select_for_update().filter(user=self.request.user, product=product).first()
         if existing:
             new_quantity = existing.quantity + quantity
             if new_quantity > product.stock:
-                from rest_framework.exceptions import ValidationError
                 raise ValidationError(f"Only {product.stock} item(s) available.")
             existing.quantity = new_quantity
-            existing.save()
+            existing.save(update_fields=["quantity", "updated_at"])
             serializer.instance = existing
         else:
+            if quantity > product.stock:
+                raise ValidationError(f"Only {product.stock} item(s) available.")
             serializer.save(user=self.request.user)
 
 class CartItemView(generics.RetrieveUpdateDestroyAPIView):
@@ -55,7 +67,8 @@ class CheckoutView(APIView):
         cart = list(CartItem.objects.filter(user=request.user).select_related("product"))
         if not cart:
             return Response({"detail": "Your cart is empty."}, status=status.HTTP_400_BAD_REQUEST)
-        products = {p.id: p for p in Product.objects.select_for_update().filter(id__in=[i.product_id for i in cart])}
+        product_ids = sorted({i.product_id for i in cart})
+        products = {p.id: p for p in Product.objects.select_for_update().filter(id__in=product_ids).order_by("id")}
         total = Decimal("0.00")
         for item in cart:
             product = products[item.product_id]
@@ -87,10 +100,13 @@ class CancelOrderView(APIView):
     @transaction.atomic
     def patch(self, request, pk):
         order = generics.get_object_or_404(Order.objects.select_for_update(), pk=pk, user=request.user)
-        if order.status not in {"placed", "confirmed"}:
+        if order.status == "cancelled":
+            return Response({"detail": "This order is already cancelled."}, status=status.HTTP_400_BAD_REQUEST)
+        if order.status == "delivered":
+            return Response({"detail": "Delivered orders cannot be cancelled."}, status=status.HTTP_400_BAD_REQUEST)
+        if order.status not in Order.CANCELLABLE_STATUSES:
             return Response({"detail": "This order can no longer be cancelled."}, status=status.HTTP_400_BAD_REQUEST)
-        for item in order.items.all():
-            Product.objects.filter(pk=item.product_id).update(stock=models.F("stock") + item.quantity)
+        restore_order_stock(order)
         order.status = "cancelled"
         order.save(update_fields=["status", "updated_at"])
         return Response(OrderSerializer(order).data)
@@ -102,15 +118,32 @@ class AdminOrderListView(generics.ListAPIView):
 
 class AdminOrderStatusView(APIView):
     permission_classes = [IsAdmin]
+    @transaction.atomic
     def patch(self, request, pk):
-        order = generics.get_object_or_404(Order, pk=pk)
+        order = generics.get_object_or_404(Order.objects.select_for_update(), pk=pk)
         value = request.data.get("status")
         if value not in dict(Order.STATUS_CHOICES):
             return Response({"detail": "Invalid order status."}, status=status.HTTP_400_BAD_REQUEST)
+        if order.status == "cancelled":
+            return Response({"detail": "Cancelled orders cannot be updated."}, status=status.HTTP_400_BAD_REQUEST)
+        if order.status == "delivered":
+            return Response({"detail": "Delivered orders cannot be updated."}, status=status.HTTP_400_BAD_REQUEST)
+        if value == order.status:
+            return Response({"detail": "Order is already in this status."}, status=status.HTTP_400_BAD_REQUEST)
+        allowed = Order.ALLOWED_STATUS_TRANSITIONS.get(order.status, set())
+        if value not in allowed:
+            return Response(
+                {"detail": f"Cannot transition order from '{order.status}' to '{value}'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if value == "cancelled":
+            restore_order_stock(order)
         order.status = value
+        update_fields = ["status", "updated_at"]
         if value == "delivered" and order.payment_method == "cod":
             order.payment_status = "paid"
-        order.save()
+            update_fields.append("payment_status")
+        order.save(update_fields=update_fields)
         return Response(OrderSerializer(order).data)
 
 class AdminDashboardView(APIView):

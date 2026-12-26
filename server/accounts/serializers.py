@@ -33,3 +33,6 @@ class ProfileSerializer(serializers.ModelSerializer):
         model = User
         fields = ["username", "email", "first_name", "last_name"]
         read_only_fields = ["username"]
+
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField()
